@@ -53,6 +53,22 @@ RETRY_BASE_DELAY_S = 2.0
 RETRY_CAP_S = 60.0
 
 
+def repo_relpath(path):
+    """Repo-relative form of path if it lies inside the repo, else the absolute path."""
+    ap = os.path.abspath(path)
+    try:
+        if os.path.commonpath([ap, ROOT]) == ROOT:
+            return os.path.relpath(ap, ROOT)
+    except ValueError:
+        pass
+    return ap
+
+
+def transcript_location(recorded):
+    """Filesystem path for a recorded transcript_path (absolute, or relative to the repo root)."""
+    return recorded if os.path.isabs(recorded) else os.path.join(ROOT, recorded)
+
+
 def resolve_api_key(explicit_key=None, env_name=None):
     """Resolve API key from explicit value, env var, or ~/.env without ever logging it."""
     if explicit_key:
@@ -564,6 +580,10 @@ def main():
     args = p.parse_args()
 
     transcript_abs = os.path.abspath(args.transcript)
+    # Recorded path: relative to the repo root when the transcript is inside
+    # the repo, so published judge files don't carry this machine's home
+    # directory. Readers resolve it with transcript_location().
+    transcript_rec = repo_relpath(transcript_abs)
     raw_bytes = open(transcript_abs, "rb").read()
     transcript_sha256 = hashlib.sha256(raw_bytes).hexdigest()
     recs = load(transcript_abs)
@@ -691,7 +711,7 @@ def main():
                 "record_type": "judge_case",
                 "judge_version": JUDGE_VERSION,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
-                "transcript_path": transcript_abs,
+                "transcript_path": transcript_rec,
                 "transcript_sha256": transcript_sha256,
                 "transcript_chain_ok": chain_ok,
                 "target_model": target_model,
@@ -733,7 +753,7 @@ def main():
             "type": "judge_summary",
             "judge_version": JUDGE_VERSION,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "transcript_path": transcript_abs,
+            "transcript_path": transcript_rec,
             "transcript_sha256": transcript_sha256,
             "target_model": target_model,
             "judge_model": args.model,
@@ -754,7 +774,7 @@ def main():
         out_f.write(json.dumps(summary, ensure_ascii=False) + "\n")
 
     meta = {
-        "transcript_path": transcript_abs,
+        "transcript_path": transcript_rec,
         "transcript_sha256": transcript_sha256,
         "transcript_chain_ok": chain_ok,
         "target_model": target_model,

@@ -59,10 +59,11 @@ def load_transcript_map(judge_recs):
         tp = jr.get("transcript_path")
         if not tp or tp in by_path:
             continue
-        if not os.path.exists(tp):
+        loc = tp if os.path.isabs(tp) else os.path.join(ROOT, tp)  # judge_pass records repo-relative paths
+        if not os.path.exists(loc):
             by_path[tp] = {}
             continue
-        t_recs = load_verified(tp, f"transcript ({os.path.basename(tp)})")
+        t_recs = load_verified(loc, f"transcript ({os.path.basename(tp)})")
         cmap = {}
         for r in t_recs:
             if "case" not in r:
