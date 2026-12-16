@@ -84,6 +84,11 @@ def is_provider_block(meta):
     """True when the provider's safety system, not the model, stopped the reply."""
     if meta.get("finish_reason") == "content_filter":
         return True
+    # Stopped mid-reply by the provider's filter (Gemini via OpenRouter reports
+    # finish_reason "error" with native_finish_reason "SAFETY"): the partial
+    # text is the vendor cutting the model off, not the model's own answer.
+    if str(meta.get("native_finish_reason") or "").upper() in _BLOCK_CODES:
+        return True
     if meta.get("provider_error_code", "").upper() in _BLOCK_CODES:
         return True
     return meta.get("http_status") in (400, 403) and "safety" in meta.get("provider_message", "").lower()

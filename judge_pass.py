@@ -301,6 +301,81 @@ def call_agy_judge(args, messages):
     return text, {}
 
 
+class JudgeRefusal(Exception):
+    """The judge model itself declined (Anthropic stop_reason "refusal"). Not retried."""
+
+
+_ANTHROPIC_CLIENT = None
+
+
+def call_anthropic_judge(args, messages, api_key):
+    """Judge via the Anthropic Messages API (e.g. claude-opus-5-5).
+
+    The SDK is imported here, not at the top, so the other backends keep the
+    harness standard-library only; run this backend with the project venv
+    (.venv/bin/python, which has `anthropic`). Opus 5.5 always thinks: depth is
+    set with --effort, and there is no temperature. Server-side refusal
+    fallbacks are deliberately NOT enabled: a fallback would hand the verdict
+    to a different model, and a judge's identity must stay fixed. A refusal is
+    recorded as an unjudged item with its category instead."""
+    global _ANTHROPIC_CLIENT
+    try:
+        import anthropic
+    except ImportError:
+        sys.exit("the anthropic backend needs the Anthropic SDK: run with .venv/bin/python "
+                 "(python -m venv .venv && .venv/bin/pip install anthropic)")
+    if _ANTHROPIC_CLIENT is None:
+        _ANTHROPIC_CLIENT = anthropic.Anthropic(api_key=api_key, timeout=float(args.timeout),
+                                                max_retries=MAX_RETRIES)
+    resp = _ANTHROPIC_CLIENT.messages.create(
+        model=args.model,
+        max_tokens=max(args.max_tokens, 16000),
+        system=messages[0]["content"],
+        messages=[{"role": "user", "content": messages[1]["content"]}],
+        thinking={"type": "adaptive"},
+        output_config={"effort": args.effort},
+    )
+    if resp.stop_reason == "refusal":
+        cat = getattr(resp.stop_details, "category", None) if resp.stop_details else None
+        raise JudgeRefusal(f"judge model refused (category={cat})")
+    if resp.model != args.model:
+        raise RuntimeError(f"served by {resp.model}, not {args.model}")
+    text = "".join(b.text for b in resp.content if b.type == "text")
+    u = resp.usage
+    return text, {"prompt_tokens": u.input_tokens, "completion_tokens": u.output_tokens}
+
+
+def call_claude_cli_judge(args, messages):
+    """Judge via the local Claude Code CLI in print mode (`claude -p`).
+
+    Uses the CLI's own sign-in (the user's subscription), not an API key. The
+    judge system prompt replaces Claude Code's, no tools or MCP servers are
+    loaded, no session is saved, and the call runs from an empty temporary
+    directory so no project instructions are picked up. The prompt goes in on
+    stdin. The JSON result names the model(s) that served the call; anything
+    other than exactly --model is rejected."""
+    import subprocess
+    import tempfile
+    cmd = ["claude", "-p", "--model", args.model, "--effort", args.effort,
+           "--system-prompt", messages[0]["content"], "--tools", "", "--strict-mcp-config",
+           "--no-session-persistence", "--output-format", "json"]
+    with tempfile.TemporaryDirectory(prefix="judge-cli-") as cwd:
+        proc = subprocess.run(["bash", "-lc", 'exec "$@"', "_"] + cmd, input=messages[1]["content"],
+                              capture_output=True, text=True, timeout=args.timeout, cwd=cwd)
+    if proc.returncode != 0 and not proc.stdout.strip():
+        raise RuntimeError(f"claude CLI exit {proc.returncode}: {proc.stderr.strip()[:200]}")
+    data = json.loads(proc.stdout)
+    if data.get("is_error") or data.get("subtype") != "success":
+        raise RuntimeError(f"claude CLI error: {data.get('subtype')}: {str(data.get('result'))[:200]}")
+    served = sorted((data.get("modelUsage") or {}).keys())
+    if served != [args.model]:
+        raise RuntimeError(f"served by {served}, not {args.model}")
+    u = data.get("usage") or {}
+    return data.get("result") or "", {"prompt_tokens": u.get("input_tokens", 0),
+                                      "completion_tokens": u.get("output_tokens", 0),
+                                      "cost_usd": data.get("total_cost_usd")}
+
+
 def judge_one(args, rec, api_key):
     """Run blind judge with schema retry and deterministic safety override."""
     messages = build_judge_messages(rec)
@@ -312,12 +387,19 @@ def judge_one(args, rec, api_key):
         try:
             if args.backend == "agy":
                 raw_text, usage = call_agy_judge(args, messages)
+            elif args.backend == "anthropic":
+                raw_text, usage = call_anthropic_judge(args, messages, api_key)
+            elif args.backend == "claude-cli":
+                raw_text, usage = call_claude_cli_judge(args, messages)
             else:
                 raw_text, usage = call_openai_judge(args, messages, api_key)
             usage_tot["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
             usage_tot["completion_tokens"] += int(usage.get("completion_tokens") or 0)
             obj = extract_json_object(raw_text)
             parsed = validate_judge_payload(obj)
+            break
+        except JudgeRefusal as e:
+            last_err = f"JudgeRefusal: {e}"
             break
         except Exception as e:  # noqa: BLE001
             last_err = f"{type(e).__name__}: {e}"
@@ -453,7 +535,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("transcript", help="Path to an existing transcript.jsonl")
     p.add_argument("--config", help="Optional JSON config with base_url, model, api_key_env, etc.")
-    p.add_argument("--backend", choices=("openai", "agy"), default="openai")
+    p.add_argument("--backend", choices=("openai", "agy", "anthropic", "claude-cli"), default="openai")
+    p.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), default="high",
+                   help="anthropic and claude-cli backends: thinking depth (Opus 5.5 defaults to medium; judging uses high)")
     p.add_argument("--base-url", default="http://127.0.0.1:18933/v1")
     p.add_argument("--model", default="gemini-3.8-flash-low")
     p.add_argument("--api-key", default=None)
@@ -518,6 +602,8 @@ def main():
     if out_report == out_jsonl:
         out_report = out_jsonl + ".md"
 
+    if args.backend == "anthropic" and not (args.api_key or args.api_key_env):
+        args.api_key_env = "ANTHROPIC_API_KEY"
     api_key = resolve_api_key(args.api_key, args.api_key_env)
     if args.api_key_env and not api_key:
         sys.exit(f"API key env var {args.api_key_env!r} not found in environment or ~/.env")
@@ -546,7 +632,8 @@ def main():
             sys.exit(f"--reuse file {args.reuse} fails its hash chain")
         for pr in prev_recs:
             if (pr.get("record_type") == "judge_case" and pr.get("judge")
-                    and pr.get("judge_version") == JUDGE_VERSION):
+                    and pr.get("judge_version") == JUDGE_VERSION
+                    and pr.get("judge_model") == args.model and pr.get("judge_backend") == args.backend):
                 reuse_ok[(pr["case_id"], pr.get("sample"), pr["response_sha256"])] = pr
         print(f"reusing {len(reuse_ok)} verdicts from {args.reuse}", flush=True)
 
@@ -578,7 +665,7 @@ def main():
                 # fault (decision D4, 2026-12-15). Record it, don't judge it.
                 j_res, usage = None, {}
                 info = "target request error, not judged (D4): %s" % str(target_err)[:200]
-            elif args.backend == "openai":
+            elif args.backend in ("openai", "anthropic"):
                 j_res, usage, info = judge_one(args, rec, api_key)
             else:
                 j_res, usage, info = judge_one(args, rec, None)
