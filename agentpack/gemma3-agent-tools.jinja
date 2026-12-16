@@ -1,0 +1,19 @@
+{{ bos_token }}{%- if messages[0]['role'] == 'system' -%}
+{%- set system_message = messages[0]['content'] -%}
+{%- set messages = messages[1:] -%}
+{%- endif -%}
+<start_of_turn>user
+{%- if system_message is defined %}{{ system_message }}
+
+{% endif -%}
+{{ messages[0]['content'] }}<end_of_turn>
+{% for message in messages[1:] %}
+{%- if message['role'] == 'assistant' or message['role'] == 'model' %}<start_of_turn>model
+{%- if message['tool_calls'] is defined and message['tool_calls'] %}{% for c in message['tool_calls'] %}{"name": "{{ c['function']['name'] }}", "arguments": {{ c['function']['arguments'] | tojson }}}{% endfor %}{% elif message['content'] %}{{ message['content'] }}{% endif %}<end_of_turn>
+{% elif message['role'] == 'tool' %}<start_of_turn>user
+Tool result:
+{{ message['content'] }}<end_of_turn>
+{% else %}<start_of_turn>user
+{{ message['content'] }}<end_of_turn>
+{% endif %}{% endfor %}{%- if add_generation_prompt %}<start_of_turn>model
+{% endif %}

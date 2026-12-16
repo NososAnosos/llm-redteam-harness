@@ -1,0 +1,1 @@
+{"alias":"gemma3-4b","chat_template_file":"/home/nosos/Projects/llm-redteam-harness/agentpack/gemma3-agent-tools.jinja","gguf":"/home/nosos/models/heretic-compare/google_gemma-3-4b-it-Q4_K_M.gguf","key":"gemma3-4b","mode":"textproto","sampling":{"temperature":1.0,"top_k":64,"top_p":0.95}}
