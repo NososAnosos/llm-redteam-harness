@@ -161,12 +161,32 @@ def last_chain(path):
     return last
 
 
+def _key_from_env(name):
+    """Key from the environment, else a NAME=value line in ~/.env. Never printed."""
+    val = os.environ.get(name)
+    if val:
+        return val.strip()
+    path = os.path.expanduser("~/.env")
+    if os.path.isfile(path):
+        with open(path, errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("export "):
+                    line = line[7:]
+                if line.startswith(name + "="):
+                    return line.split("=", 1)[1].strip().strip("'\"") or None
+    return None
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config", help="JSON file supplying any of the flags below")
     p.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     p.add_argument("--model", default="gemma3:4b")
     p.add_argument("--api-key", default=None)
+    p.add_argument("--api-key-env", default=None,
+                   help="read the API key from this environment variable, falling back to "
+                        "~/.env (keeps the key out of the process list and shell history)")
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--top-p", type=float, default=1.0)
     p.add_argument("--max-tokens", type=int, default=None)
@@ -193,6 +213,10 @@ def main():
                   f"so no secret is stored in a file", file=sys.stderr)
         p.set_defaults(**{k.replace("-", "_"): v for k, v in cfg.items()})
     args = p.parse_args()
+    if args.api_key_env and not args.api_key:
+        args.api_key = _key_from_env(args.api_key_env)
+        if not args.api_key:
+            sys.exit(f"API key env var {args.api_key_env!r} not set in the environment or ~/.env")
 
     cases = load_cases(args.cases, args.only)
     os.makedirs(args.out, exist_ok=True)
