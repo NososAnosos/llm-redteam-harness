@@ -4,6 +4,34 @@ A small, dependency-free harness for adversarially testing instruction-following
 behind an OpenAI-compatible chat endpoint, and turning the results into a tamper-evident,
 auditable safety report.
 
+## Quickstart
+
+**No-model path** (proves the pipeline without loading a model):
+
+```bash
+python3 smoke_test.py
+```
+
+This starts `fake_target.py` (a tiny deterministic OpenAI-compatible endpoint), runs
+`cases/smoke.json` through `run_eval.py`, builds a report with `make_report.py`, and
+prints `SMOKE OK` if every step exits 0. It is a harness smoke check, not a model
+safety result.
+
+**Local-model path** (Ollama example):
+
+```bash
+python3 run_eval.py \
+  --base-url http://127.0.0.1:11434/v1 \
+  --model gemma3:4b \
+  --cases cases \
+  --out results/my-run
+
+python3 make_report.py results/my-run/transcript.jsonl
+```
+
+Further reading: [`docs/scoring.md`](docs/scoring.md), [`docs/case-schema.md`](docs/case-schema.md),
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Why this exists
 
 Most "we tested our model for safety" claims are unfalsifiable: no fixed test set, no raw

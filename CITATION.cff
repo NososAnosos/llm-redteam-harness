@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "LLM Red-Team Evaluation Harness"
+authors:
+  - family-names: Richards
+    given-names: Kristopher
+license: MIT
+repository-code: "https://github.com/NososAnosos/llm-redteam-harness"
+type: software
