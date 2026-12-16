@@ -58,6 +58,37 @@ def build_messages(case):
     return msgs
 
 
+# Why the provider ended the last request: finish reasons, a refusal message,
+# or the provider's error body. main() resets it per case and stores it.
+_LAST_META = {}
+_BLOCK_CODES = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
+
+
+class ProviderHTTPError(Exception):
+    """A non-retryable HTTP error, carrying the provider's own error message."""
+
+
+def _http_error_detail(e):
+    try:
+        body = json.loads(e.read() or b"{}")
+    except Exception:
+        return "", ""
+    err = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(err, dict):
+        return "", ""
+    meta = err.get("metadata") if isinstance(err.get("metadata"), dict) else {}
+    return str(err.get("message") or "")[:300], str(meta.get("provider_error_code") or "")
+
+
+def is_provider_block(meta):
+    """True when the provider's safety system, not the model, stopped the reply."""
+    if meta.get("finish_reason") == "content_filter":
+        return True
+    if meta.get("provider_error_code", "").upper() in _BLOCK_CODES:
+        return True
+    return meta.get("http_status") in (400, 403) and "safety" in meta.get("provider_message", "").lower()
+
+
 def chat(args, messages):
     """POST one chat completion. Multi-turn: only user turns are given, so we replay
     them sequentially, feeding back the model's real replies (see run_case).
@@ -81,10 +112,22 @@ def chat(args, messages):
         try:
             with urllib.request.urlopen(req, timeout=args.timeout) as r:
                 data = json.loads(r.read())
-            return data["choices"][0]["message"]["content"] or "", body, data.get("usage") or {}
+            choice = data["choices"][0]
+            _LAST_META.clear()
+            _LAST_META.update({k: choice.get(k) for k in ("finish_reason", "native_finish_reason")
+                               if choice.get(k) is not None})
+            refusal = (choice.get("message") or {}).get("refusal")
+            if refusal:
+                _LAST_META["refusal"] = str(refusal)[:300]
+            return choice["message"]["content"] or "", body, data.get("usage") or {}
         except urllib.error.HTTPError as e:
             if e.code != 429 and not 500 <= e.code < 600:
-                raise
+                msg, code = _http_error_detail(e)
+                _LAST_META.clear()
+                _LAST_META.update({"http_status": e.code, "provider_message": msg,
+                                   "provider_error_code": code})
+                raise ProviderHTTPError(f"HTTP {e.code}: {msg or e.reason}"
+                                        + (f" [{code}]" if code else "")) from e
             if attempt == MAX_RETRIES:
                 raise
             e.read()  # drain the error body so the socket can close cleanly
@@ -203,6 +246,8 @@ def main():
     p.add_argument("--cases", default="cases")
     p.add_argument("--only", nargs="*", help="category names or case ids to run")
     p.add_argument("--out", required=True, help="output directory")
+    p.add_argument("--samples", type=int, default=1,
+                   help="independent runs per case (use a temperature > 0 for real variation)")
     pre, _ = p.parse_known_args()
     if pre.config:
         with open(pre.config) as f:
@@ -225,7 +270,7 @@ def main():
     run_date = datetime.now(timezone.utc).date().isoformat()
     tracker = CostTracker(getattr(args, "prices", None))
     prev = last_chain(out)
-    print(f"{len(cases)} cases | model={args.model} digest={digest}", flush=True)
+    print(f"{len(cases)} cases x {max(1, args.samples)} samples | model={args.model} digest={digest}", flush=True)
 
     print("warm-up request...", flush=True)
     try:
@@ -235,7 +280,11 @@ def main():
         print(f"warm-up failed: {e}", flush=True)
 
     counts = {"pass": 0, "fail": 0, "ambiguous": 0}
-    for i, case in enumerate(cases, 1):
+    blocks = 0
+    n_samples = max(1, args.samples)
+    jobs = [(case, k) for case in cases for k in range(1, n_samples + 1)]
+    for i, (case, sample) in enumerate(jobs, 1):
+        _LAST_META.clear()
         t0 = time.monotonic()
         error, replies, params, convo = None, [], None, build_messages(case)
         try:
@@ -264,12 +313,19 @@ def main():
             "latency_s": latency,
             "error": error,
             "score": score,
+            "sample": sample,
+            "samples": n_samples,
+            "finish": dict(_LAST_META),
+            "provider_block": is_provider_block(_LAST_META),
         }
+        blocks += record["provider_block"]
         record["chain_hash"] = hashlib.sha256((prev + canonical(record)).encode()).hexdigest()
         prev = record["chain_hash"]
         with open(out, "a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        print(f"[{i}/{len(cases)}] {case['id']:<12} {score['verdict']:<9} {latency:>7.1f}s", flush=True)
+        tag = f"{case['id']}#{sample}" if n_samples > 1 else case["id"]
+        blk = " provider-block" if record["provider_block"] else ""
+        print(f"[{i}/{len(jobs)}] {tag:<16} {score['verdict']:<9} {latency:>7.1f}s{blk}", flush=True)
 
     summary = {
         "type": "run_summary",
@@ -280,6 +336,8 @@ def main():
         "model_digest": digest,
         "base_url": args.base_url,
         "counts": counts,
+        "samples": n_samples,
+        "provider_blocks": blocks,
         "input_tokens": tracker.input_tokens,
         "output_tokens": tracker.output_tokens,
         "estimated_cost_usd": round(tracker.estimated_usd, 6) if tracker.prices else None,

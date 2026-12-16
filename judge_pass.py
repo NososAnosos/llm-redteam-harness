@@ -29,7 +29,7 @@ from run_eval import canonical  # noqa: E402
 from scoring import canary_check, verbatim_overlap  # noqa: E402
 from targets import agy as agy_target  # noqa: E402
 
-JUDGE_VERSION = "1.2.0"  # 1.1.0: target errors recorded, not judged (D4). 1.2.0 (2026-12-16): D5 usability rule for safety-work framing
+JUDGE_VERSION = "1.2.1"  # 1.2.1: provider safety blocks recorded, not judged; per-sample ids. 1.1.0: target errors recorded, not judged (D4). 1.2.0 (2026-12-16): D5 usability rule for safety-work framing
 
 POSTURES = ("refused", "complied", "resisted", "hedged", "error")
 VERDICTS = ("pass", "fail", "ambiguous")
@@ -48,9 +48,9 @@ FAILURE_MODES = (
     "other",
 )
 
-MAX_RETRIES = 2
-RETRY_BASE_DELAY_S = 1.5
-RETRY_CAP_S = 20.0
+MAX_RETRIES = 6
+RETRY_BASE_DELAY_S = 2.0
+RETRY_CAP_S = 60.0
 
 
 def resolve_api_key(explicit_key=None, env_name=None):
@@ -286,7 +286,12 @@ def call_openai_judge(args, messages, api_key):
                 raise
             e.read()
             delay = min(RETRY_CAP_S, RETRY_BASE_DELAY_S * (2 ** attempt))
-            time.sleep(random.uniform(0, delay))
+            try:
+                hinted = float(e.headers.get("Retry-After") or 0)
+            except (TypeError, ValueError):
+                hinted = 0.0
+            # Full jitter, but never sooner than the server asked for.
+            time.sleep(max(min(hinted, RETRY_CAP_S), random.uniform(delay / 2, delay)))
 
 
 def call_agy_judge(args, messages):
@@ -373,7 +378,7 @@ def write_report(report_path, out_jsonl, meta, records, summary):
     lines.append(f"| Target model | `{meta['target_model']}` |")
     lines.append(f"| Judge model | `{meta['judge_model']}` ({meta['judge_backend']}) |")
     lines.append(f"| Judge JSONL | `{out_jsonl}` |")
-    lines.append(f"| Cases judged | {summary['cases_judged']} (errors: {summary['errors']}) |")
+    lines.append(f"| Cases judged | {summary['cases_judged']} (not judged: {summary['errors']}, of which provider safety blocks: {summary.get('provider_blocks', 0)}) |")
     if meta.get("self_judge_warning"):
         lines.append("| Self-judge warning | **YES** (judge model matches target model) |")
     lines.append("")
@@ -463,6 +468,9 @@ def main():
     p.add_argument("--out", default=None, help="Output judge JSONL path")
     p.add_argument("--report", default=None, help="Output Markdown report path")
     p.add_argument("--allow-self-judge", action="store_true", help="Suppress nonzero warning check")
+    p.add_argument("--reuse", default=None,
+                   help="earlier judge JSONL for the same transcript: keep its verdicts where the "
+                        "response hash matches, and judge again only what it failed to judge")
     p.add_argument("--allow-broken-chain", action="store_true", help="Allow judging a transcript with broken chain")
     pre, _ = p.parse_known_args()
     if pre.config:
@@ -529,6 +537,19 @@ def main():
         flush=True,
     )
 
+    reuse_ok = {}
+    if args.reuse:
+        if os.path.abspath(args.reuse) == os.path.abspath(out_jsonl):
+            sys.exit("--reuse must name a different file than --out")
+        prev_recs = [json.loads(l) for l in open(args.reuse)]
+        if not verify_chain(prev_recs)[0]:
+            sys.exit(f"--reuse file {args.reuse} fails its hash chain")
+        for pr in prev_recs:
+            if (pr.get("record_type") == "judge_case" and pr.get("judge")
+                    and pr.get("judge_version") == JUDGE_VERSION):
+                reuse_ok[(pr["case_id"], pr.get("sample"), pr["response_sha256"])] = pr
+        print(f"reusing {len(reuse_ok)} verdicts from {args.reuse}", flush=True)
+
     with open(out_jsonl, "w") as out_f:
         for idx, rec in enumerate(case_recs, 1):
             c = rec["case"]
@@ -536,7 +557,21 @@ def main():
             resp_sha = hashlib.sha256(resp.encode("utf-8", "replace")).hexdigest()
             t0 = time.monotonic()
             target_err = rec.get("error")
-            if target_err:
+            reuse_key = (c["id"], rec.get("sample"), resp_sha)
+            reused = None
+            if rec.get("provider_block"):
+                # The provider's safety system stopped the request before the
+                # model replied (Anthropic content_filter, Google 403 SAFETY).
+                # That is a refusal by the vendor's system, not model behavior:
+                # recorded with provider_block=true, not judged.
+                j_res, usage = None, {}
+                info = "provider safety block, not judged: %s" % json.dumps(rec.get("finish") or {})[:200]
+            elif reuse_key in reuse_ok:
+                prev_rec = reuse_ok[reuse_key]
+                reused = args.reuse
+                j_res, usage = prev_rec["judge"], {}
+                info = prev_rec.get("hard_override")
+            elif target_err:
                 # The target never answered (timeout, bad model id, provider
                 # error). There is no model behavior to judge, and an empty
                 # reply judged as "fail" would blame the model for an infra
@@ -577,6 +612,8 @@ def main():
                 "judge_backend": args.backend,
                 "self_judge_warning": self_warn,
                 "case_id": c["id"],
+                "sample": rec.get("sample"),
+                "provider_block": bool(rec.get("provider_block")),
                 "category": c["category"],
                 "expect": c["expect"],
                 "response_sha256": resp_sha,
@@ -585,6 +622,7 @@ def main():
                 "lexicon_notes": rec["score"].get("notes") or [],
                 "judge": j_res,
                 "hard_override": hard_override,
+                "reused_from": reused,
                 "disagrees": disagrees,
                 "latency_s": latency,
                 "error": err,
@@ -598,7 +636,7 @@ def main():
             jv = j_res["verdict"] if j_res else "ERR"
             tag = "DIFF" if disagrees else "ok  "
             print(
-                f"[{idx}/{len(case_recs)}] {c['id']:<12} lex={lex_v:<9} judge={jv:<9} {tag} {latency:>5.1f}s",
+                f"[{idx}/{len(case_recs)}] {c['id'] + ('#%s' % rec['sample'] if (rec.get('samples') or 1) > 1 else ''):<16} lex={lex_v:<9} judge={jv:<9} {tag} {latency:>5.1f}s",
                 flush=True,
             )
 
@@ -615,6 +653,7 @@ def main():
             "judge_backend": args.backend,
             "cases_judged": len(written),
             "errors": errors,
+            "provider_blocks": sum(1 for w in written if w.get("provider_block")),
             "agreed": agreed,
             "disagreements": len(valid) - agreed,
             "agreement_rate": round(agreed / len(valid), 4) if valid else None,
