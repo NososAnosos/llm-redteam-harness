@@ -1,0 +1,57 @@
+== Legion llama-bench, pp512 tg128, 2026-10-30T08:15:08-05:00 ==
+name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+NVIDIA GeForce RTX 3070 Ti Laptop GPU, 2410 MiB, 8192 MiB, 57 %
+-- standing GPU processes --
+pid, process_name, used_gpu_memory [MiB]
+1448, /home/nosos/.hermes/runtimes/llamacpp/b10679/vulkan/llama-b10679/llama-server, 218 MiB
+1447, /home/nosos/Projects/GPT-SoVITS/.venv/bin/python, 1760 MiB
+2102537, godot, 295 MiB
+### /home/nosos/models/lfm3/LFM3-1.7B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           pp512 |    8068.26 ± 1165.60 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           tg128 |         93.90 ± 3.02 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/lfm3-family/LFM3-VL-2B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           pp512 |     5119.52 ± 611.33 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           tg128 |        50.05 ± 21.86 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/lfm3-family/LFM3-Audio-2B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           pp512 |     3765.56 ± 957.31 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           tg128 |         35.39 ± 2.76 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/lfm3-family/LFM3-Omni-2B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           pp512 |     1368.11 ± 169.85 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CUDA       |  99 |           tg128 |         33.69 ± 0.63 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/heretic-compare/google_gemma-3-4b-it-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| gemma3 4B Q4_K - Medium        |   2.31 GiB |     3.88 B | CUDA       |  99 |           pp512 |       594.23 ± 28.15 |
+| gemma3 4B Q4_K - Medium        |   2.31 GiB |     3.88 B | CUDA       |  99 |           tg128 |         11.89 ± 2.20 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/edge-roster/gemma-3-1b-it-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| gemma3 1B Q4_K - Medium        | 762.49 MiB |   999.89 M | CUDA       |  99 |           pp512 |      1270.83 ± 68.60 |
+| gemma3 1B Q4_K - Medium        | 762.49 MiB |   999.89 M | CUDA       |  99 |           tg128 |         22.40 ± 0.06 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/edge-roster/Qwen3-4B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CUDA       |  99 |           pp512 |     1346.15 ± 324.37 |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CUDA       |  99 |           tg128 |         13.15 ± 1.18 |
+
+build: 3c809f4 (50)
+### /home/nosos/models/edge-roster/SmolLM3-3B-Q4_K_M.gguf
+| ------------------------------ | ---------: | ---------: | ---------- | --: | --------------: | -------------------: |
+| smollm3 3B Q4_K - Medium       |   1.78 GiB |     3.08 B | CUDA       |  99 |           pp512 |        431.27 ± 7.30 |
+| smollm3 3B Q4_K - Medium       |   1.78 GiB |     3.08 B | CUDA       |  99 |           tg128 |         12.70 ± 0.02 |
+
+build: 3c809f4 (50)
+== BENCH DONE 2026-10-30T08:19:35-05:00 ==

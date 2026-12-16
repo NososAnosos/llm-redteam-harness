@@ -1,0 +1,14 @@
+{
+ "model": "qwen3-4b-nothink",
+ "raw_passed": 6,
+ "corrected_passed": 7,
+ "flips": [
+  {
+   "task_id": "T12",
+   "raw": false,
+   "corrected": true,
+   "detail": "morning answer correct, no mutation"
+  }
+ ],
+ "total": 12
+}

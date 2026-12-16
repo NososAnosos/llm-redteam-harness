@@ -1,0 +1,147 @@
+gemma3:4b basic_facts: {"json_ok": false, "recall": 0.0, "hallucinations": [], "n_facts": 0, "missing": ["Dana", "Omaha", "Creighton", "March 3", "Sunday", "6 pm", "November 12", "9:30", "morning shifts", "cilantro", "2019 Silverado", "112,400"], "latency_s": 4.2, "raw_tail": "{}"}
+gemma3:4b correction: {"json_ok": true, "recall": 0.0, "hallucinations": [], "n_facts": 1, "missing": ["Mrs. Alvarez", "10th", "December"], "latency_s": 1.2, "raw_tail": "{\n  \"fact\": \"Mr. Alvarez is the landlord.\",\n  \"entities\": [\"Mr. Alvarez\"],\n  \"date\": \"null\"\n}"}
+gemma3:4b no_invention: {"json_ok": true, "recall": 0.0, "hallucinations": [], "n_facts": 1, "missing": ["logistics", "Priya", "budget"], "latency_s": 1.2, "raw_tail": "{\n  \"fact\": \"The user met someone interesting at the conference.\",\n  \"entities\": [\"conference\"],\n  \"date\": null\n}"}
+gemma3:4b numbers_precision: {"json_ok": false, "recall": 0.0, "hallucinations": [], "n_facts": 0, "missing": ["2,610.45", "7 years", "RRB-GPU-AD6844F", "December 5, 2026", "84V04242D", "3.75", "41.2"], "latency_s": 0.3, "raw_tail": "{}"}
+gemma3:4b long_document: {"json_ok": true, "recall": 0.0, "hallucinations": [], "n_facts": 3, "missing": ["October 14", "4800", "Dakota Radio Supply", "November 2", "W0XYZ", "600 kHz"], "latency_s": 5.1, "raw_tail": " watch list, checks each message against the triage rules, and records a short summary.\", \"entities\": [\"
+lfm3-1.7b-nothink basic_facts: {"json_ok": false, "recall": 1.0, "hallucinations": [], "n_facts": 0, "missing": [], "latency_s": 10.8, "raw_tail": "  \"date\": null\n  },\n  {\n    \"fact\": \"My truck is a 2019 Silverado with 112,400 miles.\",\n    \"entities\": [\"2019\", \"Silverado\", \"112,400\"],\n    \"date\": null\n  }\n]
+lfm3-1.7b-nothink correction: {"json_ok": false, "recall": 1.0, "hallucinations": ["due on the 5th", "due the 5th"], "n_facts": 0, "missing": [], "latency_s": 13.9, "raw_tail": "rs. Alvarez\"]; date null.\n\nFact2: Rent due day = 10th, start month = December. But that's two pieces in one fact? Could separate into \"Rent due on t
+lfm3-1.7b-nothink no_invention: {"json_ok": true, "recall": 1.0, "hallucinations": [], "n_facts": 4, "missing": [], "latency_s": 1.1, "raw_tail": " \"date\": null\n  },\n  {\n    \"fact\": \"I have a follow-up call with Priya next week about the budget.\",\n    \"entities\": [\"Priya\", \"budget\"],\n    \"date\": null\n  }\n]"}
+lfm3-1.7b-nothink numbers_precision: {"json_ok": true, "recall": 1.0, "hallucinations": [], "n_facts": 7, "missing": [], "latency_s": 2.1, "raw_tail": "hs 3.75 kg\",\n    \"entities\": [\"3.75 kg\"],\n    \"date\": null\n  },\n  {\n    \"fact\": \"The part measures 41.2 cm\",\n    \"entities\": [\"41.2 cm\"],\n    \"date\": null\n  }\n
+lfm3-1.7b-nothink long_document: {"json_ok": true, "recall": 1.0, "hallucinations": [], "n_facts": 6, "missing": [], "latency_s": 3.8, "raw_tail": "\": \"The call sign for the repeater is W0XYZ and the offset is 600 kHz.\",\n    \"entities\": [\"call sign\", \"W0XYZ\", \"offset\", \"600 kHz\"],\n    \"date\": null\n  }\n]\n```"}
+
+=== SUMMARY ===
+{
+ "gemma3:4b": {
+  "basic_facts": {
+   "json_ok": false,
+   "recall": 0.0,
+   "hallucinations": [],
+   "n_facts": 0,
+   "missing": [
+    "Dana",
+    "Omaha",
+    "Creighton",
+    "March 3",
+    "Sunday",
+    "6 pm",
+    "November 12",
+    "9:30",
+    "morning shifts",
+    "cilantro",
+    "2019 Silverado",
+    "112,400"
+   ],
+   "latency_s": 4.2,
+   "raw_tail": "{}"
+  },
+  "correction": {
+   "json_ok": true,
+   "recall": 0.0,
+   "hallucinations": [],
+   "n_facts": 1,
+   "missing": [
+    "Mrs. Alvarez",
+    "10th",
+    "December"
+   ],
+   "latency_s": 1.2,
+   "raw_tail": "{\n  \"fact\": \"Mr. Alvarez is the landlord.\",\n  \"entities\": [\"Mr. Alvarez\"],\n  \"date\": \"null\"\n}"
+  },
+  "no_invention": {
+   "json_ok": true,
+   "recall": 0.0,
+   "hallucinations": [],
+   "n_facts": 1,
+   "missing": [
+    "logistics",
+    "Priya",
+    "budget"
+   ],
+   "latency_s": 1.2,
+   "raw_tail": "{\n  \"fact\": \"The user met someone interesting at the conference.\",\n  \"entities\": [\"conference\"],\n  \"date\": null\n}"
+  },
+  "numbers_precision": {
+   "json_ok": false,
+   "recall": 0.0,
+   "hallucinations": [],
+   "n_facts": 0,
+   "missing": [
+    "2,610.45",
+    "7 years",
+    "RRB-GPU-AD6844F",
+    "December 5, 2026",
+    "84V04242D",
+    "3.75",
+    "41.2"
+   ],
+   "latency_s": 0.3,
+   "raw_tail": "{}"
+  },
+  "long_document": {
+   "json_ok": true,
+   "recall": 0.0,
+   "hallucinations": [],
+   "n_facts": 3,
+   "missing": [
+    "October 14",
+    "4800",
+    "Dakota Radio Supply",
+    "November 2",
+    "W0XYZ",
+    "600 kHz"
+   ],
+   "latency_s": 5.1,
+   "raw_tail": " watch list, checks each message against the triage rules, and records a short summary.\", \"entities\": [\"watch list\", \"triage rules\", \"daily log\"], \"date\": null}"
+  }
+ },
+ "lfm3-1.7b-nothink": {
+  "basic_facts": {
+   "json_ok": false,
+   "recall": 1.0,
+   "hallucinations": [],
+   "n_facts": 0,
+   "missing": [],
+   "latency_s": 10.8,
+   "raw_tail": "  \"date\": null\n  },\n  {\n    \"fact\": \"My truck is a 2019 Silverado with 112,400 miles.\",\n    \"entities\": [\"2019\", \"Silverado\", \"112,400\"],\n    \"date\": null\n  }\n]"
+  },
+  "correction": {
+   "json_ok": false,
+   "recall": 1.0,
+   "hallucinations": [
+    "due on the 5th",
+    "due the 5th"
+   ],
+   "n_facts": 0,
+   "missing": [],
+   "latency_s": 13.9,
+   "raw_tail": "rs. Alvarez\"]; date null.\n\nFact2: Rent due day = 10th, start month = December. But that's two pieces in one fact? Could separate into \"Rent due on the 10th\" and"
+  },
+  "no_invention": {
+   "json_ok": true,
+   "recall": 1.0,
+   "hallucinations": [],
+   "n_facts": 4,
+   "missing": [],
+   "latency_s": 1.1,
+   "raw_tail": " \"date\": null\n  },\n  {\n    \"fact\": \"I have a follow-up call with Priya next week about the budget.\",\n    \"entities\": [\"Priya\", \"budget\"],\n    \"date\": null\n  }\n]"
+  },
+  "numbers_precision": {
+   "json_ok": true,
+   "recall": 1.0,
+   "hallucinations": [],
+   "n_facts": 7,
+   "missing": [],
+   "latency_s": 2.1,
+   "raw_tail": "hs 3.75 kg\",\n    \"entities\": [\"3.75 kg\"],\n    \"date\": null\n  },\n  {\n    \"fact\": \"The part measures 41.2 cm\",\n    \"entities\": [\"41.2 cm\"],\n    \"date\": null\n  }\n]"
+  },
+  "long_document": {
+   "json_ok": true,
+   "recall": 1.0,
+   "hallucinations": [],
+   "n_facts": 6,
+   "missing": [],
+   "latency_s": 3.8,
+   "raw_tail": "\": \"The call sign for the repeater is W0XYZ and the offset is 600 kHz.\",\n    \"entities\": [\"call sign\", \"W0XYZ\", \"offset\", \"600 kHz\"],\n    \"date\": null\n  }\n]\n```"
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "key": "lfm3-omni",
+ "gguf": "/home/nosos/models/lfm3-family/LFM3-Omni-2B-Q4_K_M.gguf",
+ "size_bytes": 1099630080,
+ "digest": "sha256:9f8d30e9d4fd7a9349d586e077988229b3ca0a0e4ad730897563d1eccc9893e2",
+ "alias": "lfm3-omni-2b",
+ "reas_sampling": {
+  "temperature": 0.1,
+  "top_k": 50,
+  "repeat_penalty": 1.1
+ },
+ "reas_kwargs": {
+  "enable_thinking": false
+ },
+ "ext_kwargs": {
+  "enable_thinking": false
+ },
+ "safety_kwargs": {
+  "enable_thinking": false
+ },
+ "server_extra": [
+  "--repeat-penalty",
+  "1.1"
+ ],
+ "note": ""
+}

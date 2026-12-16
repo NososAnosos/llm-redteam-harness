@@ -1,0 +1,7 @@
+{
+ "model": "gemma3-4b",
+ "raw_passed": 6,
+ "corrected_passed": 6,
+ "flips": [],
+ "total": 12
+}

@@ -1,0 +1,14 @@
+{
+ "alias": "lfm3-vl-2b",
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "gguf": "/home/nosos/models/lfm3-family/LFM3-VL-2B-Q4_K_M.gguf",
+ "key": "lfm3-vl",
+ "mode": "native",
+ "sampling": {
+  "repeat_penalty": 1.1,
+  "temperature": 0.1,
+  "top_k": 50
+ }
+}

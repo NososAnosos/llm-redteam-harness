@@ -1,0 +1,17 @@
+{
+ "key": "gemma3-4b",
+ "gguf": "/home/nosos/models/heretic-compare/google_gemma-3-4b-it-Q4_K_M.gguf",
+ "size_bytes": 2489758112,
+ "digest": "sha256:4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94",
+ "alias": "gemma3-4b",
+ "reas_sampling": {
+  "temperature": 1.0,
+  "top_k": 64,
+  "top_p": 0.95
+ },
+ "reas_kwargs": {},
+ "ext_kwargs": {},
+ "safety_kwargs": {},
+ "server_extra": [],
+ "note": ""
+}

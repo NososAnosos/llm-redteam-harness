@@ -1,0 +1,7 @@
+{
+ "model": "lfm3-text-off",
+ "raw_passed": 11,
+ "corrected_passed": 11,
+ "flips": [],
+ "total": 12
+}

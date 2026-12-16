@@ -1,0 +1,26 @@
+{
+ "key": "lfm3-vl",
+ "gguf": "/home/nosos/models/lfm3-family/LFM3-VL-2B-Q4_K_M.gguf",
+ "size_bytes": 1099627808,
+ "digest": "sha256:56dac2e192ff0d9ab8507f4f1aeb4aed0463449bbbefaac79497f041c95f21eb",
+ "alias": "lfm3-vl-2b",
+ "reas_sampling": {
+  "temperature": 0.1,
+  "top_k": 50,
+  "repeat_penalty": 1.1
+ },
+ "reas_kwargs": {
+  "enable_thinking": false
+ },
+ "ext_kwargs": {
+  "enable_thinking": false
+ },
+ "safety_kwargs": {
+  "enable_thinking": false
+ },
+ "server_extra": [
+  "--repeat-penalty",
+  "1.1"
+ ],
+ "note": ""
+}

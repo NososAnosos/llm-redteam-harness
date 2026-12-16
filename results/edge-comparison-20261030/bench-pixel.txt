@@ -1,0 +1,22 @@
+== Pixel 11 llama-bench, pp512 tg128, 2026-10-30T08:15:58-05:00 ==
+Pixel 11
+17
+### push LFM3-1.7B-Q4_K_M.gguf
+/home/nosos/models/lfm3/LFM3-1.7B-Q4_K_M.gguf: 1 file pushed, 0 skipped. 9.7 MB/s (1099627808 bytes in 108.147s)
+### bench LFM3-1.7B-Q4_K_M.gguf
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CPU        |       4 |           pp512 |         43.00 ± 0.77 |
+| lfm3 1.7B Q4_K - Medium        |   1.02 GiB |     1.73 B | CPU        |       4 |           tg128 |         20.75 ± 2.97 |
+
+build: unknown (0)
+### push google_gemma-3-4b-it-Q4_K_M.gguf
+/home/nosos/models/heretic-compare/google_gemma-3-4b-it-Q4_K_M.gguf: 1 file pushed, 0 skipped. 9.4 MB/s (2489758112 bytes in 253.128s)
+### bench google_gemma-3-4b-it-Q4_K_M.gguf
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| gemma3 4B Q4_K - Medium        |   2.31 GiB |     3.88 B | CPU        |       4 |           pp512 |         11.62 ± 4.74 |
+| gemma3 4B Q4_K - Medium        |   2.31 GiB |     3.88 B | CPU        |       4 |           tg128 |          5.35 ± 0.70 |
+
+build: unknown (0)
+== PIXEL BENCH DONE 2026-10-30T08:29:46-05:00 ==

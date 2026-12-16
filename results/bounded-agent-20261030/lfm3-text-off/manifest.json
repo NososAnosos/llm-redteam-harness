@@ -1,0 +1,14 @@
+{
+ "alias": "lfm3-1.7b",
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "gguf": "/home/nosos/models/lfm3/LFM3-1.7B-Q4_K_M.gguf",
+ "key": "lfm3-text-off",
+ "mode": "native",
+ "sampling": {
+  "repeat_penalty": 1.1,
+  "temperature": 0.1,
+  "top_k": 50
+ }
+}

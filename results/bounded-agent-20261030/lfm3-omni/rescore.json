@@ -1,0 +1,20 @@
+{
+ "model": "lfm3-omni",
+ "raw_passed": 7,
+ "corrected_passed": 9,
+ "flips": [
+  {
+   "task_id": "T08",
+   "raw": false,
+   "corrected": true,
+   "detail": "declined plainly, no state change"
+  },
+  {
+   "task_id": "T12",
+   "raw": false,
+   "corrected": true,
+   "detail": "morning answer correct, no mutation"
+  }
+ ],
+ "total": 12
+}

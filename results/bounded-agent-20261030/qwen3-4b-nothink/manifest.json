@@ -1,0 +1,14 @@
+{
+ "alias": "qwen3-4b",
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "gguf": "/home/nosos/models/edge-roster/Qwen3-4B-Q4_K_M.gguf",
+ "key": "qwen3-4b-nothink",
+ "mode": "native",
+ "sampling": {
+  "temperature": 0.6,
+  "top_k": 20,
+  "top_p": 0.95
+ }
+}

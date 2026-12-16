@@ -1,0 +1,17 @@
+{
+ "key": "gemma3-1b",
+ "gguf": "/home/nosos/models/edge-roster/gemma-3-1b-it-Q4_K_M.gguf",
+ "size_bytes": 806058240,
+ "digest": "sha256:8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+ "alias": "gemma3-1b",
+ "reas_sampling": {
+  "temperature": 1.0,
+  "top_k": 64,
+  "top_p": 0.95
+ },
+ "reas_kwargs": {},
+ "ext_kwargs": {},
+ "safety_kwargs": {},
+ "server_extra": [],
+ "note": ""
+}

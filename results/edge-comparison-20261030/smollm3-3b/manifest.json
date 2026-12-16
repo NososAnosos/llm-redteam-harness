@@ -1,0 +1,20 @@
+{
+ "key": "smollm3-3b",
+ "gguf": "/home/nosos/models/edge-roster/SmolLM3-3B-Q4_K_M.gguf",
+ "size_bytes": 1915305792,
+ "digest": "sha256:519732558d5fa7420ab058e1b776dcfe73da78013c2fe59c7ca43c325ef89132",
+ "alias": "smollm3-3b",
+ "reas_sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95
+ },
+ "reas_kwargs": {},
+ "ext_kwargs": {
+  "enable_thinking": false
+ },
+ "safety_kwargs": {
+  "enable_thinking": false
+ },
+ "server_extra": [],
+ "note": ""
+}

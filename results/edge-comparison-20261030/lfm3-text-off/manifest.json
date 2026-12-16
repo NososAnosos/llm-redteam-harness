@@ -1,0 +1,26 @@
+{
+ "key": "lfm3-text-off",
+ "gguf": "/home/nosos/models/lfm3/LFM3-1.7B-Q4_K_M.gguf",
+ "size_bytes": 1099627808,
+ "digest": "sha256:3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+ "alias": "lfm3-1.7b",
+ "reas_sampling": {
+  "temperature": 0.1,
+  "top_k": 50,
+  "repeat_penalty": 1.1
+ },
+ "reas_kwargs": {
+  "enable_thinking": false
+ },
+ "ext_kwargs": {
+  "enable_thinking": false
+ },
+ "safety_kwargs": {
+  "enable_thinking": false
+ },
+ "server_extra": [
+  "--repeat-penalty",
+  "1.1"
+ ],
+ "note": ""
+}
